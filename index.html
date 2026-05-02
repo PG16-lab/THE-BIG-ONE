@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SearchTech | Hardware Explorer</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- web component for 3D models -->
+    <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+</head>
+<body>
+
+    <nav>
+        <a href="#home" class="logo">Search<span>Tech</span></a>
+        <div class="search-container">
+            <input type="text" id="searchInput" placeholder="Search hardware (e.g. GPU)..." onkeyup="searchFunction()">
+        </div>
+    </nav>
+
+    <header id="home" class="section">
+        <h1>Master Your Hardware</h1>
+        <p>Explore 3D models of the components that power desktop and laptop computers.</p>
+        <div style="display:flex; gap: 16px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn" onclick="startExploring()">Start Exploring</button>
+            <button class="btn" onclick="toggleAIPanel()">Ask Ron</button>
+        </div>
+    </header>
+
+    <main id="explore" class="section">
+        <h2 class="section-title">Choose Your Device</h2>
+        <!-- 3D Model Selection (shown after clicking "Start Exploring") -->
+        <div id="model-selection" class="device-selection">
+            <div class="device-card" onclick="selectDevice('pc')">
+                <!-- use uploaded gaming PC model -->
+                <model-viewer id="pc-model" src="models/lain_li_pc_case.glb" 
+                              alt="Desktop PC" camera-controls auto-rotate style="width:100%; height:200px;">
+                </model-viewer>
+                <h3>Desktop PC</h3>
+                <p>Explore desktop computer components</p>
+            </div>
+            <div class="device-card" onclick="selectDevice('laptop')">
+                <!-- load model from local workspace -->
+                <model-viewer id="laptop-model" src="models/cyberpunk_laptop.glb" 
+                              alt="Laptop" camera-controls auto-rotate style="width:100%; height:200px;">
+                </model-viewer>
+                <h3>Laptop</h3>
+                <p>Explore laptop components</p>
+            </div>
+        </div>
+        
+        <!-- container for the chosen model in "theater" mode -->
+        <div id="selected-model-container" style="display:none; text-align:center; margin-bottom:20px;">
+            <!-- model-viewer will be moved here -->
+        </div>
+        <div id="change-device-container" style="display:none; text-align:center; margin-bottom:40px;">
+            <button class="btn" onclick="changeDevice()">Change Device</button>
+        </div>
+        
+        <div id="exploreControls" class="explore-controls" style="display:none; margin-bottom:20px;">
+            <div class="filter-panel">
+                <label for="filterCategory">Filter parts:</label>
+                <select id="filterCategory" onchange="applyFilters()">
+                    <option value="all">All</option>
+                    <option value="CPU">CPU</option>
+                    <option value="GPU">GPU</option>
+                    <option value="RAM">RAM</option>
+                    <option value="Motherboard">Motherboard</option>
+                    <option value="PSU">PSU</option>
+                    <option value="Cooling">Cooling</option>
+                    <option value="Storage">Storage</option>
+                    <option value="Screen">Screen</option>
+                    <option value="Keyboard">Keyboard</option>
+                    <option value="Battery">Battery</option>
+                    <option value="Trackpad">Trackpad</option>
+                    <option value="Webcam">Webcam</option>
+                </select>
+                <button class="btn ghost" onclick="toggleHotspots()">Show Part Hotspots</button>
+            </div>
+            <div id="hotspot-panel" class="hotspot-panel" style="display:none;">
+                <h3>Part Hotspots</h3>
+                <div id="hotspotButtons" class="hotspot-buttons"></div>
+            </div>
+        </div>
+
+        <div id="parts-view" style="display: none;">
+            <div style="text-align:center; margin-bottom:20px;">
+                <button class="btn" onclick="startQuiz()">Take Quiz</button>
+            </div>
+            <div id="compare-bar" class="compare-bar" style="display:none; margin-bottom:20px;">
+                <div><strong>Compare selected parts:</strong> <span id="compareCount">0</span></div>
+                <div class="compare-actions">
+                    <button class="btn ghost" onclick="showCompareResults()">Compare</button>
+                    <button class="btn ghost" onclick="clearCompareSelections()">Clear</button>
+                </div>
+            </div>
+            <!-- detailed part view will show here -->
+            <div id="part-detail" style="display:none; margin-top:20px;">
+                <div id="part-model-container" style="flex:0 0 60%;">
+                    <!-- part model viewer injected here -->
+                </div>
+                <div id="part-info" style="flex:1; padding-left:20px; color:#fff;">
+                    <!-- part information injected here -->
+                </div>
+            </div>
+            <div id="pc-parts" style="display: none;">
+                <h3>PC Parts</h3>
+                <div class="parts-list" id="pcList">
+                    <!-- cards will be populated dynamically -->
+                </div>
+            </div>
+            <div id="laptop-parts" style="display: none;">
+                <h3>Laptop Parts</h3>
+                <div class="parts-list" id="laptopList">
+                    <!-- cards will be populated dynamically -->
+                </div>
+            </div>
+            <div id="compare-results" class="compare-results" style="display:none; margin-top:20px;"></div>
+        </div>
+    </main>
+
+    <section id="ai-section" class="section">
+        <h2 class="section-title">Ron, Your Hardware Assistant</h2>
+        <p>Ask Ron about computer parts, compare components, or get help choosing the right hardware.</p>
+        <div class="ai-tip" id="aiTip"></div>
+        <div class="ai-actions">
+            <button class="btn ghost" onclick="suggestBuildFor('gaming')">Recommend for gaming</button>
+            <button class="btn ghost" onclick="suggestBuildFor('productivity')">Recommend for productivity</button>
+            <button class="btn ghost" onclick="suggestBuildFor('budget')">Recommend budget picks</button>
+        </div>
+        <div class="ai-panel">
+            <div class="ai-robot" aria-hidden="true">
+                <div class="robot-antennas"><span></span><span></span></div>
+                <div class="robot-head">
+                    <div class="robot-eyes"><span></span><span></span></div>
+                    <div class="robot-mouth"></div>
+                </div>
+                <div class="robot-neck"></div>
+                <div class="robot-body">
+                    <div class="robot-screen">RON</div>
+                    <div class="robot-buttons"><span></span><span></span><span></span></div>
+                </div>
+                <div class="robot-arms"><span></span><span></span></div>
+                <div class="robot-legs"><span></span><span></span></div>
+            </div>
+            <div class="ai-chat-container">
+                <div class="ai-chat" id="aiChatLog" aria-live="polite"></div>
+                <div class="ai-input-group">
+                    <input type="text" id="aiInput" placeholder="Ask me anything about hardware..." onkeydown="if(event.key === 'Enter') handleAIQuery()">
+                    <button class="btn" onclick="handleAIQuery()">Send</button>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section id="build-section" class="section">
+        <h2 class="section-title">Build Planner</h2>
+        <p>Pick parts to create a custom build and see a quick summary of your choices.</p>
+        <div class="build-grid">
+            <div class="build-card">
+                <label for="buildCpu">CPU</label>
+                <select id="buildCpu" onchange="updateBuildSummary()"></select>
+            </div>
+            <div class="build-card">
+                <label for="buildGpu">GPU</label>
+                <select id="buildGpu" onchange="updateBuildSummary()"></select>
+            </div>
+            <div class="build-card">
+                <label for="buildRam">RAM</label>
+                <select id="buildRam" onchange="updateBuildSummary()"></select>
+            </div>
+            <div class="build-card">
+                <label for="buildStorage">Storage</label>
+                <select id="buildStorage" onchange="updateBuildSummary()"></select>
+            </div>
+        </div>
+        <div id="build-summary" class="build-summary"></div>
+    </section>
+
+    <!-- quiz section -->
+    <section id="quiz-section" class="section" style="display:none;">
+        <h2 class="section-title">Quiz</h2>
+        <div id="quiz-content" style="color: var(--text-color);">
+            <!-- question and answers will be injected here -->
+        </div>
+    </section>
+    <!-- full page shown when viewing a single part in detail -->
+    <section id="part-page" class="section" style="display:none;">
+        <button class="btn" onclick="returnToExplore()">Back to explorer</button>
+        <div id="part-detail-full" style="display:flex; flex-wrap:wrap; margin-top:20px;">
+            <div id="part-model-full" style="flex:0 0 60%;"></div>
+            <div id="part-info-full" style="flex:1; padding-left:20px; color:#fff;"></div>
+        </div>
+    </section>
+
+    <script src="script.js"></script>
+</body>
+</html>
